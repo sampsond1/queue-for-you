@@ -1,0 +1,3 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+:root{font-family:'DM Sans',system-ui,sans-serif;color:#27342e;background:#f8f7f3;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--ink:#27342e;--muted:#817d75;--coral:#d96e53;--coral-dark:#a94f3b;--line:#e9e6df;--line-strong:#dcd8d0;--surface:#fffefb;--serif:'DM Serif Display',Georgia,serif}
+*{box-sizing:border-box}body{min-width:320px;min-height:100vh;margin:0}button,input{font-family:inherit}button:focus-visible,a:focus-visible{outline:3px solid rgba(217,110,83,.42);outline-offset:3px}

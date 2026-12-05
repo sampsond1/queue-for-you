@@ -1,0 +1,5 @@
+- Redo all the image and color scheme and text
+- Custom email hook to get past 2 emails a day
+- Email notifications
+- Browser notifications
+- Greyed out box for text notifications
