@@ -129,6 +129,24 @@ export default function GuestPage({ publicId }: { publicId: string }) {
     }
   }
 
+  async function attachExistingPushSubscription(guestToken: string) {
+    if (!supabase || !('serviceWorker' in navigator)) return false
+    const registration = await navigator.serviceWorker.getRegistration()
+    const subscription = await registration?.pushManager.getSubscription()
+    if (!subscription) return false
+    const { data, error: saveError } = await supabase.rpc('save_guest_push_subscription', {
+      p_public_id: publicId,
+      p_guest_token: guestToken,
+      p_subscription: subscription.toJSON(),
+    })
+    if (saveError || !(data as { ok?: boolean } | null)?.ok) {
+      console.error('Could not attach the existing browser push subscription to the queue entry.', saveError)
+      return false
+    }
+    setPushEnabled(true)
+    return true
+  }
+
   const refreshEntry = useCallback(async (guestToken: string) => {
     if (!supabase) return
     const { data, error: rpcError } = await supabase.rpc('get_guest_entry', {
@@ -239,9 +257,12 @@ export default function GuestPage({ publicId }: { publicId: string }) {
       const result = data as RpcResult<GuestEntry>
       if (!result.ok) setError(result.code === 'queue_not_started' ? 'This queue has not opened yet.' : 'This queue is closed or has expired.')
       else {
+        const pushAttached = await attachExistingPushSubscription(guestToken)
         setEntry({ ...result, email_notifications: false, notification_email: null, queue_title: queue.title, queue_status: queue.status, starts_at: queue.starts_at, expires_at: queue.expires_at })
         preferenceEntryId.current = result.entry_id
-        setNotice('You’re in the queue. Keep this page or return from the same browser to check your spot.')
+        setNotice(pushAttached
+          ? 'You’re in the queue. Browser notifications are enabled for this spot.'
+          : 'You’re in the queue. Keep this page or return from the same browser to check your spot.')
       }
     }
     setBusy(false)
@@ -316,10 +337,13 @@ export default function GuestPage({ publicId }: { publicId: string }) {
       const result = data as RpcResult<GuestEntry>
       if (!result.ok) setError(result.code === 'queue_not_started' ? 'This queue has not opened yet.' : 'This queue is closed or has expired.')
       else {
+        const pushAttached = await attachExistingPushSubscription(guestToken)
         setEntry({ ...result, email_notifications: false, notification_email: null, queue_title: queue.title, queue_status: queue.status, starts_at: queue.starts_at, expires_at: queue.expires_at })
         preferenceEntryId.current = result.entry_id
         setPendingRejoinToken('')
-        setNotice('You’re back in line at the end of the queue.')
+        setNotice(pushAttached
+          ? 'You’re back in line at the end of the queue. Browser notifications are enabled for this spot.'
+          : 'You’re back in line at the end of the queue.')
       }
     }
     setBusy(false)
