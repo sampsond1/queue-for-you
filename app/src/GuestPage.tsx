@@ -49,6 +49,7 @@ export default function GuestPage({ publicId }: { publicId: string }) {
   const [pushEnabled, setPushEnabled] = useState(false)
   const [pushSupported, setPushSupported] = useState(false)
   const [pushUnavailableReason, setPushUnavailableReason] = useState('')
+  const [showIosInstallHelp, setShowIosInstallHelp] = useState(false)
   const preferenceEntryId = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -350,10 +351,23 @@ export default function GuestPage({ publicId }: { publicId: string }) {
               {emailNotifications && <label className="notification-email-label" htmlFor="notification-email">Email address
                 <input id="notification-email" type="email" autoComplete="email" required maxLength={254} value={notificationEmail} onChange={(event) => setNotificationEmail(event.target.value)} placeholder="you@example.com" />
               </label>}
-              <label className={`notification-option${pushSupported ? '' : ' unavailable'}`}>
+              <label className={`notification-option${pushSupported ? '' : ' unavailable'}`} onClick={(event) => {
+                if (!pushSupported && pushUnavailableReason.startsWith('On iPhone or iPad')) {
+                  event.preventDefault()
+                  setShowIosInstallHelp(true)
+                }
+              }}>
                 <input type="checkbox" checked={pushEnabled} disabled={!pushSupported || busy} onChange={() => void togglePushNotifications()} />
                 <span><strong>Browser notifications</strong><small>{pushSupported ? (pushEnabled ? 'Enabled on this device' : 'Get notified when you reach the front') : pushUnavailableReason}</small></span>
               </label>
+              {showIosInstallHelp && <div className="notification-ios-help" role="status">
+                <div className="notification-ios-share-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7h14v-7" /></svg></div>
+                <div><strong>Add Queue for You to your Home Screen</strong><ol>
+                  <li>Tap the Share icon shown above in Safari.</li>
+                  <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+                  <li>Open Queue for You from the new Home Screen icon and enable notifications here.</li>
+                </ol></div>
+              </div>}
               <label className="notification-option unavailable" aria-disabled="true">
                 <input type="checkbox" disabled />
                 <span><strong>Text message</strong><small>Coming later</small></span>
