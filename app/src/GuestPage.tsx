@@ -48,6 +48,7 @@ export default function GuestPage({ publicId }: { publicId: string }) {
   const [notificationEmail, setNotificationEmail] = useState('')
   const [pushEnabled, setPushEnabled] = useState(false)
   const [pushSupported, setPushSupported] = useState(false)
+  const [pushUnavailableReason, setPushUnavailableReason] = useState('')
   const preferenceEntryId = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -55,7 +56,21 @@ export default function GuestPage({ publicId }: { publicId: string }) {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    setPushSupported('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext)
+    const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    const isHomeScreenApp = window.matchMedia('(display-mode: standalone)').matches
+      || ('standalone' in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
+    const apisAvailable = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext
+    if (isAppleMobile && !isHomeScreenApp) {
+      setPushSupported(false)
+      setPushUnavailableReason('On iPhone or iPad, tap Share, choose “Add to Home Screen,” then open Queue for You from its new Home Screen icon. You can enable notifications here after opening it that way.')
+    } else if (!apisAvailable) {
+      setPushSupported(false)
+      setPushUnavailableReason('This browser or connection does not support browser notifications. Try a supported browser over HTTPS.')
+    } else {
+      setPushSupported(true)
+      setPushUnavailableReason('')
+    }
     if ('serviceWorker' in navigator) {
       void navigator.serviceWorker.getRegistration().then(async (registration) => {
         const subscription = await registration?.pushManager.getSubscription()
@@ -337,7 +352,7 @@ export default function GuestPage({ publicId }: { publicId: string }) {
               </label>}
               <label className={`notification-option${pushSupported ? '' : ' unavailable'}`}>
                 <input type="checkbox" checked={pushEnabled} disabled={!pushSupported || busy} onChange={() => void togglePushNotifications()} />
-                <span><strong>Browser notifications</strong><small>{pushSupported ? (pushEnabled ? 'Enabled on this device' : 'Get notified when you reach the front') : 'Not supported in this browser or connection'}</small></span>
+                <span><strong>Browser notifications</strong><small>{pushSupported ? (pushEnabled ? 'Enabled on this device' : 'Get notified when you reach the front') : pushUnavailableReason}</small></span>
               </label>
               <label className="notification-option unavailable" aria-disabled="true">
                 <input type="checkbox" disabled />
