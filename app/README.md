@@ -12,14 +12,14 @@ Use only the Supabase publishable key in the browser. Never put a service-role k
 
 ## GitHub Pages deployment
 
-The repository is configured for the project site `https://sampsond1.github.io/simple-queue/`.
+The repository is configured for the project site `https://sampsond1.github.io/queue-for-you/`.
 
 1. In the GitHub repository, enable **Settings → Pages → Build and deployment → GitHub Actions**.
 2. Add repository Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. The publishable key is intended for browser use; do not add a service-role or secret key.
-3. In Supabase **Authentication → URL Configuration**, set the Site URL to `https://sampsond1.github.io/simple-queue/` and allow that URL as a redirect. Keep any local development redirect URLs you use.
+3. In Supabase **Authentication → URL Configuration**, set the Site URL to `https://sampsond1.github.io/queue-for-you/` and allow that URL as a redirect. Keep any local development redirect URLs you use.
 4. Push the app and `.github/workflows/pages.yml` to `main`, or start the workflow manually from the Actions tab. The workflow builds the app and publishes `app/dist`.
 
-Queue links include the `/simple-queue/` project path. The build emits a `404.html` fallback so direct guest links load under GitHub Pages.
+Queue links include the `/queue-for-you/` project path. The build emits a `404.html` fallback so direct guest links load under GitHub Pages.
 
 ## Data access and retention
 
