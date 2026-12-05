@@ -1,5 +1,4 @@
 - Redo all the image and color scheme and text
-- Custom email hook to get past 2 emails a day
-- Email notifications
+- Future email-notification implementation: investigate using Zoho, Resend, and a custom Cloudflare domain; enable sending only after choosing a cost-effective setup. The queue joiner email option is currently grayed out and explains the cost; retain that message until notifications are available.
 - Browser notifications
 - Greyed out box for text notifications

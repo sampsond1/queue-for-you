@@ -114,3 +114,7 @@ Add indexes for queue lookups and ordered entries. Use database constraints for 
 ## Working approach
 
 Implement one vertical slice at a time: schema/policies, organizer action, guest action, then live behavior. Keep the MVP deployable after each milestone. Before adding a feature, check that it supports the core “create quickly, join quickly, manage the line” goal. Track decisions and completed work in `plans/project_log.md` as implementation proceeds.
+
+## Future Implementation Notes
+
+- Future email-notification implementation: investigate using Zoho, Resend, and a custom Cloudflare domain; enable sending only after choosing a cost-effective setup. The queue joiner email option is currently grayed out and explains the cost; retain that message until notifications are available.

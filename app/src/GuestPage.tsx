@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { homePath } from './lib/paths'
 import './GuestPage.css'
@@ -13,6 +13,8 @@ type GuestEntry = {
   queue_status: 'open' | 'scheduled' | 'closed' | 'expired'
   starts_at: string
   expires_at: string
+  email_notifications: boolean
+  notification_email: string | null
 }
 type RpcResult<T> = T & { ok: boolean; code?: string }
 
@@ -31,16 +33,85 @@ function formatExpiry(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 }
 
+function decodeBase64Url(value: string) {
+  const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - value.length % 4) % 4)
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
+}
+
 export default function GuestPage({ publicId }: { publicId: string }) {
   const [queue, setQueue] = useState<PublicQueue | null>(null)
   const [entry, setEntry] = useState<GuestEntry | null>(null)
   const [token, setToken] = useState('')
   const [pendingRejoinToken, setPendingRejoinToken] = useState('')
   const [name, setName] = useState('')
+  const [emailNotifications, setEmailNotifications] = useState(false)
+  const [notificationEmail, setNotificationEmail] = useState('')
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushSupported, setPushSupported] = useState(false)
+  const preferenceEntryId = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    setPushSupported('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext)
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker.getRegistration().then(async (registration) => {
+        const subscription = await registration?.pushManager.getSubscription()
+        setPushEnabled(Boolean(subscription))
+      })
+    }
+  }, [])
+
+  async function togglePushNotifications() {
+    if (pushEnabled) {
+      const registration = await navigator.serviceWorker.getRegistration()
+      const subscription = await registration?.pushManager.getSubscription()
+      if (subscription) {
+        if (supabase && token) await supabase.rpc('remove_guest_push_subscription', { p_public_id: publicId, p_guest_token: token })
+        await subscription.unsubscribe()
+      }
+      setPushEnabled(false)
+      setNotice('Browser notifications turned off for this device.')
+      return
+    }
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    const prompt = ios
+      ? 'To get notifications on iPhone or iPad, first use Share → Add to Home Screen and open Queue for You from its Home Screen icon. Then allow notifications in the browser prompt. Continue?'
+      : 'Your browser will ask whether Queue for You can send notifications. Choose Allow to get a notification when you reach the front. Continue?'
+    if (!window.confirm(prompt)) return
+    if (Notification.permission === 'denied') {
+      setNotice('Notifications are blocked in browser settings. Allow them for this site, then try again.')
+      return
+    }
+    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
+    if (permission !== 'granted') {
+      setNotice('Browser notifications were not enabled.')
+      return
+    }
+    try {
+      const publicKey = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY
+      if (!publicKey) throw new Error('Browser notifications are not configured yet.')
+      const registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+      const existing = await registration.pushManager.getSubscription()
+      const subscription = existing ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeBase64Url(publicKey) })
+      if (!supabase || !token) throw new Error('Your queue spot could not be verified. Refresh and try again.')
+      const { data, error: saveError } = await supabase.rpc('save_guest_push_subscription', {
+        p_public_id: publicId,
+        p_guest_token: token,
+        p_subscription: subscription.toJSON(),
+      })
+      if (saveError || !(data as { ok?: boolean } | null)?.ok) {
+        await subscription.unsubscribe()
+        throw new Error(saveError?.message ?? 'Your queue spot could not be verified. Refresh and try again.')
+      }
+      setPushEnabled(true)
+      setNotice('Browser notifications are enabled on this device.')
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : 'Could not enable browser notifications.')
+    }
+  }
 
   const refreshEntry = useCallback(async (guestToken: string) => {
     if (!supabase) return
@@ -59,6 +130,11 @@ export default function GuestPage({ publicId }: { publicId: string }) {
     }
     setEntry(result)
     setName(result.display_name)
+    if (preferenceEntryId.current !== result.entry_id) {
+      preferenceEntryId.current = result.entry_id
+      setEmailNotifications(result.email_notifications ?? false)
+      setNotificationEmail(result.notification_email ?? '')
+    }
   }, [publicId])
 
   const refreshQueue = useCallback(async () => {
@@ -147,7 +223,8 @@ export default function GuestPage({ publicId }: { publicId: string }) {
       const result = data as RpcResult<GuestEntry>
       if (!result.ok) setError(result.code === 'queue_not_started' ? 'This queue has not opened yet.' : 'This queue is closed or has expired.')
       else {
-        setEntry({ ...result, queue_title: queue.title, queue_status: queue.status, starts_at: queue.starts_at, expires_at: queue.expires_at })
+        setEntry({ ...result, email_notifications: false, notification_email: null, queue_title: queue.title, queue_status: queue.status, starts_at: queue.starts_at, expires_at: queue.expires_at })
+        preferenceEntryId.current = result.entry_id
         setNotice('You’re in the queue. Keep this page or return from the same browser to check your spot.')
       }
     }
@@ -169,6 +246,30 @@ export default function GuestPage({ publicId }: { publicId: string }) {
       else {
         setEntry((current) => current ? { ...current, status: result.status, position: null } : current)
         setNotice('You’ve left the queue.')
+      }
+    }
+    setBusy(false)
+  }
+
+  async function saveNotificationPreferences(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !token || !entry || entry.status !== 'waiting') return
+    setBusy(true)
+    setError('')
+    const { data, error: rpcError } = await supabase.rpc('update_guest_notification_preferences', {
+      p_public_id: publicId,
+      p_guest_token: token,
+      p_email_notifications: emailNotifications,
+      p_notification_email: emailNotifications ? notificationEmail.trim() : null,
+    })
+    if (rpcError) setError(rpcError.message)
+    else {
+      const result = data as RpcResult<{ email_notifications: boolean; notification_email: string | null }>
+      if (!result.ok) setError('Your place in the queue could not be found. Refresh the page and try again.')
+      else {
+        setEntry((current) => current ? { ...current, ...result } : current)
+        preferenceEntryId.current = entry.entry_id
+        setNotice(result.email_notifications ? 'Email notification preference saved.' : 'Email notifications turned off.')
       }
     }
     setBusy(false)
@@ -199,7 +300,8 @@ export default function GuestPage({ publicId }: { publicId: string }) {
       const result = data as RpcResult<GuestEntry>
       if (!result.ok) setError(result.code === 'queue_not_started' ? 'This queue has not opened yet.' : 'This queue is closed or has expired.')
       else {
-        setEntry({ ...result, queue_title: queue.title, queue_status: queue.status, starts_at: queue.starts_at, expires_at: queue.expires_at })
+        setEntry({ ...result, email_notifications: false, notification_email: null, queue_title: queue.title, queue_status: queue.status, starts_at: queue.starts_at, expires_at: queue.expires_at })
+        preferenceEntryId.current = result.entry_id
         setPendingRejoinToken('')
         setNotice('You’re back in line at the end of the queue.')
       }
@@ -224,6 +326,25 @@ export default function GuestPage({ publicId }: { publicId: string }) {
               {entry.status === 'waiting' ? <><span className="position-label">Your current position</span><strong>{entry.position ?? '—'}</strong><span className="position-caption">in line</span></> : <><span className="position-label">Your queue status</span><strong className="entry-status">{entry.status}</strong></>}
             </div>
             <div className="guest-entry-name">Joining as <strong>{entry.display_name}</strong></div>
+            {entry.status === 'waiting' && <form className="notification-preferences" onSubmit={saveNotificationPreferences}>
+              <div className="notification-heading"><strong>Queue notifications</strong><span>Choose how we can reach you when you reach the front.</span></div>
+              <label className="notification-option unavailable" aria-disabled="true" onClick={(event) => { event.preventDefault(); setNotice('Email notifications would cost me money to provide. If you’re interested in this feature, please consider donating or contact me to let me know.') }}>
+                <input type="checkbox" disabled />
+                <span><strong>Email</strong><small>Currently unavailable</small></span>
+              </label>
+              {emailNotifications && <label className="notification-email-label" htmlFor="notification-email">Email address
+                <input id="notification-email" type="email" autoComplete="email" required maxLength={254} value={notificationEmail} onChange={(event) => setNotificationEmail(event.target.value)} placeholder="you@example.com" />
+              </label>}
+              <label className={`notification-option${pushSupported ? '' : ' unavailable'}`}>
+                <input type="checkbox" checked={pushEnabled} disabled={!pushSupported || busy} onChange={() => void togglePushNotifications()} />
+                <span><strong>Browser notifications</strong><small>{pushSupported ? (pushEnabled ? 'Enabled on this device' : 'Get notified when you reach the front') : 'Not supported in this browser or connection'}</small></span>
+              </label>
+              <label className="notification-option unavailable" aria-disabled="true">
+                <input type="checkbox" disabled />
+                <span><strong>Text message</strong><small>Coming later</small></span>
+              </label>
+              <button type="submit" className="notification-save" disabled={busy || (emailNotifications && !notificationEmail.trim())}>{busy ? 'Saving…' : 'Save preferences'}</button>
+            </form>}
             <button type="button" className="guest-refresh" disabled={busy} onClick={() => void refreshEntry(token)}>Refresh my position</button>
             {entry.status === 'waiting' && <button type="button" className="guest-cancel" disabled={busy} onClick={() => void cancelEntry()}>Leave the queue</button>}
             {(entry.status === 'completed' || entry.status === 'cancelled') && queue.status === 'open' && <button type="button" className="primary-button full-width" disabled={busy} onClick={() => void rejoinQueue()}>{busy ? 'Rejoining…' : 'Join the line again'}</button>}

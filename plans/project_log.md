@@ -4,5 +4,8 @@
 | 11-27-26 | Created a plan, chose architecture, and got backend functions set up in the database | 1.75 |
 | 11-28-26 | Implemented the bare bones of most of the app except for notifications | 1.25 |
 | 11-30-26 | Fixed a few UI and functionality things | 0.75 |
+| 12-02-26 | Researched a few things about other comparable services and collaborated with a friend to brainstorm a logo and other things | 0.25 |
+| 12-04-26 | Brainstormed branding and tried to find one that wasn't already taken | 0.5 |
+| 12-04-26 | Tried to implement email notifications and ran into a little dead end. |
 
-Total: 5.75
+Total: 6.5

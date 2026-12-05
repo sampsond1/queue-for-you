@@ -37,4 +37,76 @@ Run `npm run build` for a TypeScript check and production frontend build. Run `n
 
 - Guest position refreshes periodically while the guest page is visible; guest updates do not use Realtime subscriptions.
 - A guest entry cannot be recovered after clearing browser site data or switching devices.
-- Email notifications, automated data cleanup, and an automated end-to-end test suite are not included.
+- Automated data cleanup and an automated end-to-end test suite are not included.
+
+# Queue email notifications
+
+## Browser push notifications
+
+Guests can enable browser push from their waiting screen. Push subscriptions are
+saved through token-checked database functions; the VAPID private key stays in
+Supabase Edge Function secrets. The notification title is the queue title and
+the body does not include the guest name. On iPhone and iPad, guests must add
+the site to the Home Screen and open the Home Screen app before enabling push.
+
+To enable delivery:
+
+1. Add `VITE_WEB_PUSH_PUBLIC_KEY` to the frontend environment (for local use,
+   `app/.env.local`; for GitHub Pages, the repository Actions variables) with
+   the VAPID public key, then rebuild/redeploy the frontend.
+2. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (for example,
+   `mailto:you@example.com`), and `QUEUE_PUSH_WEBHOOK_SECRET` as Supabase Edge
+   Function secrets. Use a newly generated random value for the webhook secret.
+3. Apply `20261205120000_guest_web_push.sql` after reviewing it, then deploy the
+   `send-guest-push` Edge Function.
+4. In Supabase Database Webhooks, create an `INSERT` webhook for
+   `queue_push_outbox` targeting `send-guest-push`, with an `x-webhook-secret`
+   header matching `QUEUE_PUSH_WEBHOOK_SECRET`.
+
+The public VAPID key may be exposed in frontend configuration; never put the
+private key or webhook secret in a `VITE_` variable or source control.
+
+Push delivery is best-effort. A browser or operating system may suppress
+notifications, and guests can revoke permission in browser settings.
+
+# Queue email notifications
+
+Guests can opt in from their wait screen. The database adds a notification to
+`queue_notification_outbox` when an opted-in guest becomes the first waiting
+guest. The Edge Function sends that message through the Gmail account that
+authorizes the app. It uses the narrow `gmail.send` OAuth scope and does not
+read inbox messages.
+
+To configure Gmail API delivery in a hosted Supabase project:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a
+   project, enable the Gmail API, and configure the OAuth consent screen.
+   Choose **External**, add your Gmail account as a test user, and create an
+   OAuth client ID of type **Web application**. Add
+   `https://developers.google.com/oauthplayground` as an authorized redirect
+   URI.
+2. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground),
+   open its settings, enable **Use your own OAuth credentials**, and enter the
+   client ID and secret. Request only
+   `https://www.googleapis.com/auth/gmail.send`, authorize your Gmail account,
+   exchange the code, and copy the resulting refresh token.
+3. Store `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`,
+   `GMAIL_REFRESH_TOKEN`, and a long random
+   `QUEUE_NOTIFICATION_WEBHOOK_SECRET` as Supabase Edge Function secrets. Keep
+   them out of frontend environment variables and source control.
+4. Deploy `send-queue-notification` with the Supabase CLI. In Supabase
+   Database Webhooks, create an `INSERT` webhook on
+   `public.queue_notification_outbox` targeting the deployed function URL and
+   add an `x-webhook-secret` header with the same
+   `QUEUE_NOTIFICATION_WEBHOOK_SECRET` value.
+5. Apply the guest email notification migration before deploying the app.
+
+While the Google OAuth consent screen is in **Testing**, Google expires the
+refresh token after seven days for this Gmail scope, so you will need to
+authorize it again periodically. Gmail marks `gmail.send` as a sensitive scope;
+publishing the OAuth app for general use can require Google's verification.
+See Google's [OAuth token guidance](https://developers.google.com/identity/protocols/oauth2)
+and [Gmail scope guide](https://developers.google.com/workspace/gmail/api/auth/scopes).
+
+The outbox records failed delivery details in `last_error`. The Gmail API sends
+a plain text message with only the guest's name and queue title.
