@@ -6,6 +6,8 @@
 | 11-30-26 | Fixed a few UI and functionality things | 0.75 |
 | 12-02-26 | Researched a few things about other comparable services and collaborated with a friend to brainstorm a logo and other things | 0.25 |
 | 12-04-26 | Brainstormed branding and tried to find one that wasn't already taken | 0.5 |
-| 12-04-26 | Tried to implement email notifications and ran into a little dead end. |
+| 12-04-26 | Tried to implement email notifications and ran into a little dead end. | 2.5 |
+| 12-05-26 | Tried again on email, then switched to browser notifications and implemented them | 1.5 |
+| 12-05-26 | Bug fixed browser notifications, then moved on to the website portion.
 
-Total: 6.5
+Total: 10.5

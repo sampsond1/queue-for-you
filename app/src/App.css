@@ -21,3 +21,4 @@ input{width:100%;min-width:0;border:1px solid var(--line-strong);border-radius:1
 @media(max-width:760px){.organizer-workspace{grid-template-columns:1fr;gap:12px}.queue-sidebar{position:static;display:flex;gap:12px;overflow:auto;padding:9px}.queue-list-group{min-width:170px;flex:1}.queue-list-group+.queue-list-group{margin:0;padding:0;border:0;border-left:1px solid var(--line);padding-left:10px}.queue-list-group h3{white-space:nowrap}.queue-select{min-width:150px}.queue-detail{padding:20px}.queue-detail-header h2{font-size:27px}}
 @media(max-width:850px){.create-fields{grid-template-columns:1fr 1fr}.create-fields .create-title-input{grid-column:1/-1}.create-fields .primary-button{grid-column:2;grid-row:3}.schedule-field{grid-row:2}}
 @media(max-width:420px){.create-fields{flex-direction:column}.create-fields .primary-button{width:100%}.dashboard-heading h1{font-size:38px}}
+.queue-limit-note{flex-basis:100%;margin:0;color:var(--muted);font-size:11px}

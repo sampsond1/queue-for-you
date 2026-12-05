@@ -1,4 +1,7 @@
 - Redo all the image and color scheme and text
-- Future email-notification implementation: investigate using Zoho, Resend, and a custom Cloudflare domain; enable sending only after choosing a cost-effective setup. The queue joiner email option is currently grayed out and explains the cost; retain that message until notifications are available.
+- Custom email hook to get past 2 emails a day
+- Email notifications
 - Browser notifications
-- Greyed out box for text notifications
+- Monetize with Paypal or something
+- Add a way for the organizer to manually add someone to the queue
+- Contact page

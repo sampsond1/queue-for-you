@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import type { Session } from '@supabase/supabase-js'
 import { QRCodeSVG } from 'qrcode.react'
 import { hasSupabaseConfig, supabase } from './lib/supabase'
-import { homePath, publicQueueIdFromPath, queuePath } from './lib/paths'
+import { homePath, isAppPath, publicQueueIdFromPath, queuePath } from './lib/paths'
 import GuestPage from './GuestPage'
+import LandingPage from './LandingPage'
 import './App.css'
 
 type QueueStatus = 'open' | 'scheduled' | 'closed' | 'expired'
@@ -45,6 +46,7 @@ function dateTimeInputValue(value: Date) {
 
 function App() {
   const [publicQueueId, setPublicQueueId] = useState(() => publicQueueIdFromPath(window.location.pathname))
+  const [isApp, setIsApp] = useState(() => isAppPath(window.location.pathname))
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in')
@@ -66,7 +68,10 @@ function App() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    const updateRoute = () => setPublicQueueId(publicQueueIdFromPath(window.location.pathname))
+    const updateRoute = () => {
+      setPublicQueueId(publicQueueIdFromPath(window.location.pathname))
+      setIsApp(isAppPath(window.location.pathname))
+    }
     window.addEventListener('popstate', updateRoute)
     return () => window.removeEventListener('popstate', updateRoute)
   }, [])
@@ -182,6 +187,7 @@ function App() {
   }, [session, loadQueues])
 
   const openQueues = useMemo(() => queues.filter((queue) => ['open', 'scheduled'].includes(displayStatus(queue))), [queues])
+  const canCreateQueue = openQueues.length < 3
   const endedQueues = useMemo(() => queues.filter((queue) => !['open', 'scheduled'].includes(displayStatus(queue))), [queues])
   const selectedQueue = queues.find((queue) => queue.id === selectedQueueId) ?? openQueues[0] ?? endedQueues[0] ?? null
   const selectedQueueEntries = selectedQueue
@@ -224,7 +230,9 @@ function App() {
       starts_at: startTime.toISOString(),
       expires_at: endTime.toISOString(),
     })
-    if (createError) setError(createError.message)
+    if (createError) setError(createError.message.includes('three concurrent queues')
+      ? 'You can have up to three concurrent queues. Close or wait for one to end before creating another.'
+      : createError.message)
     else {
       setNewTitle('')
       setNotice(startTime.getTime() > Date.now() ? 'Queue scheduled. Share its link or QR code before it opens.' : 'Queue created.')
@@ -353,6 +361,7 @@ function App() {
   }
 
   if (publicQueueId) return <GuestPage publicId={publicQueueId} />
+  if (!isApp) return <LandingPage />
 
   if (!hasSupabaseConfig) return (
     <main className="setup-page">
@@ -412,8 +421,9 @@ function App() {
             <input className="create-title-input" id="queue-title" maxLength={100} required placeholder="e.g. Wedding reception line" value={newTitle} onChange={(event) => setNewTitle(event.target.value)} />
             <label className="schedule-field">Starts<input id="queue-start" type="datetime-local" required min={dateTimeInputValue(new Date())} value={startsAt} onChange={(event) => setStartsAt(event.target.value)} /></label>
             <label className="schedule-field">Ends<input id="queue-end" type="datetime-local" required min={startsAt} max={dateTimeInputValue(new Date(new Date(startsAt).getTime() + 24 * 60 * 60 * 1000))} value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} /></label>
-            <button type="submit" className="primary-button" disabled={busy || !newTitle.trim()}>{busy ? 'Creating…' : 'Create queue'}</button>
+            <button type="submit" className="primary-button" disabled={busy || !newTitle.trim() || !canCreateQueue}>{busy ? 'Creating…' : 'Create queue'}</button>
           </div>
+          {!canCreateQueue && <p className="queue-limit-note">You have three concurrent queues. Close one before creating another.</p>}
         </form>
         {error && <p className="message error-message page-message" role="alert">{error}</p>}
         {notice && <p className="message success-message page-message" role="status">{notice}</p>}

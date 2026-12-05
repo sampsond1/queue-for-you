@@ -25,7 +25,7 @@ Queue links include the `/queue-for-you/` project path. The build emits a `404.h
 
 - Organizers can access only queues they own. Guest browser requests use narrowly scoped database functions; guests cannot read queue tables directly.
 - Guests can see the queue title and their own entry details. Their management token is generated in the browser and only its hash is stored in the database. Keep the same browser's site data to retain access to a guest entry; there is no token recovery.
-- A queue stops accepting joins when closed or after its expiration time. Expiration does not automatically delete queue data. Queue details and entries remain until the organizer deletes the ended queue; deletion permanently removes its entries too.
+- Organizers can have up to three concurrent queues, including scheduled queues. A queue stops accepting joins when closed or after its expiration time. Ended queues and their entries are automatically deleted within about one hour after 24 hours have passed; organizers can also delete ended queues sooner.
 - Queue joins are limited to 500 active waiting entries per queue.
 - Organizers can schedule a queue to open later and set its end time. The end must be after the start and no more than 24 hours later. A scheduled public link can be shared before the queue opens; guest joins are rejected until its start time.
 

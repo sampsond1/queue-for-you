@@ -1,6 +1,14 @@
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 export const homePath = basePath || '/'
+export const appPath = `${basePath}/app`
+
+export function isAppPath(pathname: string) {
+  const appPathname = basePath && pathname.startsWith(`${basePath}/`)
+    ? pathname.slice(basePath.length)
+    : pathname
+  return appPathname === '/app' || appPathname === '/app/'
+}
 
 export function queuePath(publicId: string) {
   return `${basePath}/q/${publicId}`
