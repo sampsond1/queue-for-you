@@ -110,3 +110,12 @@ and [Gmail scope guide](https://developers.google.com/workspace/gmail/api/auth/s
 
 The outbox records failed delivery details in `last_error`. The Gmail API sends
 a plain text message with only the guest's name and queue title.
+
+# PayPal tips
+
+The pricing section embeds the PayPal Hosted Button configured in the PayPal
+Dashboard. The public client ID and hosted button ID are in
+`app/src/PayPalTipButton.tsx`; no PayPal secret is included in the frontend.
+Configure amount entry, checkout return behavior, and live/test mode in PayPal's
+Hosted Button settings. The optional thank-you message appears when PayPal
+redirects back to the site with `?tip=success`.

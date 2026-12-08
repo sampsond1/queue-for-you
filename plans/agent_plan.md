@@ -8,6 +8,8 @@
 
 ## Progress (updated 2026-11-28)
 
+- **Optional tips / PayPal (updated 2026-12-07):** Integrated the user's PayPal Hosted Payment Link into the pricing section as a single “Tip Me!” form button with card-payment and PayPal branding (`app/src/PayPalTipButton.tsx`). The earlier Hosted Buttons SDK, which rendered stacked funding buttons, was removed. The PayPal amount and return behavior are configured in PayPal; the optional pricing success message responds to `?tip=success`. `npm.cmd run build` passed after the single-button change. The frontend build is local; a GitHub Pages redeployment may still be needed to publish the latest frontend. Stripe Checkout was fully removed: deleted the deployed `create-tip-checkout` Edge Function and `STRIPE_SECRET_KEY` from the linked Supabase project (`oidktwanbtdamlvhjisn`, Simple Queue Backend), and removed its local function source, config entry, and documentation. PayPal is the active tip flow.
+
 - **Step 1 complete:** Initialized the React + TypeScript + Vite app in `app/`, added environment examples and secret/build ignores, and set a 24-hour queue expiry default. The local Vite server was started successfully.
 - **Step 2 complete:** Applied `20261127120000_initial_queue_schema.sql`, which creates the queue tables, owner RLS policies, and guest RPCs `join_queue`, `get_guest_entry`, and `cancel_guest_entry`.
 - **Step 3 complete:** Added organizer sign-up/sign-in and queue creation, listing, rename, close, advance, remove, and reorder flows. Organizer mutations use the applied RPCs in `20261127130000_organizer_queue_actions.sql`.

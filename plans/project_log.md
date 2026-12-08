@@ -8,6 +8,6 @@
 | 12-04-26 | Brainstormed branding and tried to find one that wasn't already taken | 0.5 |
 | 12-04-26 | Tried to implement email notifications and ran into a little dead end. | 2.5 |
 | 12-05-26 | Tried again on email, then switched to browser notifications and implemented them | 1.5 |
-| 12-05-26 | Bug fixed browser notifications, then moved on to the website portion.
-
-Total: 10.5
+| 12-05-26 | Bug fixed browser notifications, then moved on to the website portion. | 3.5 |
+| 12-07-26 | Got a PayPal tip jar up and working after a huge dead end using Stripe | 2.5 |
+Total: 16.5
