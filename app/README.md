@@ -10,17 +10,24 @@ A React, TypeScript, and Vite app backed by Supabase. Organizers create and mana
 
 Use only the Supabase publishable key in the browser. Never put a service-role key in a `VITE_` variable or client code.
 
-## GitHub Pages deployment
+## Cloudflare Pages deployment
 
-The repository is configured for the project site `https://sampsond1.github.io/queue-for-you/`.
+Connect this GitHub repository to a Cloudflare Pages project and configure:
 
-1. In the GitHub repository, enable **Settings → Pages → Build and deployment → GitHub Actions**.
-2. Add repository Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. The publishable key is intended for browser use; do not add a service-role or secret key.
-3. In Supabase **Authentication → URL Configuration**, set the Site URL to `https://sampsond1.github.io/queue-for-you/` and allow that URL as a redirect. Keep any local development redirect URLs you use.
-4. Push the app and `.github/workflows/pages.yml` to `main`, or start the workflow manually from the Actions tab. The workflow builds the app and publishes `app/dist`.
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Root directory | `app` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
 
-Queue links include the `/queue-for-you/` project path. The build emits a `404.html` fallback so direct guest links load under GitHub Pages.
+Add these build environment variables in Cloudflare Pages: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_WEB_PUSH_PUBLIC_KEY`. The Supabase publishable key is intended for browser use; never expose a service-role key or other backend secret in a `VITE_` variable.
 
+The default Vite base path is `/`, suitable for a Cloudflare Pages or custom domain. Cloudflare Pages serves the SPA fallback without a root `404.html`, so the build only creates that file when `VITE_BASE_PATH` is set.
+
+After deploying, configure the custom domain in Cloudflare Pages and set the production domain as the Supabase Auth Site URL. Add the production URL to Supabase's redirect allow list; keep localhost URLs for development.
+
+The existing GitHub Pages workflow remains available as a temporary fallback. It sets `VITE_BASE_PATH=/queue-for-you/` to preserve the current project-site URL while Cloudflare Pages is being connected and checked.
 ## Data access and retention
 
 - Organizers can access only queues they own. Guest browser requests use narrowly scoped database functions; guests cannot read queue tables directly.
