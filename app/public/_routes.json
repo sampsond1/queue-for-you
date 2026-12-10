@@ -1,5 +1,0 @@
-{
-  "version": 1,
-  "include": ["/api/manifest", "/q/*"],
-  "exclude": []
-}

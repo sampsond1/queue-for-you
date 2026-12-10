@@ -10,29 +10,30 @@ A React, TypeScript, and Vite app backed by Supabase. Organizers create and mana
 
 Use only the Supabase publishable key in the browser. Never put a service-role key in a `VITE_` variable or client code.
 
-## Cloudflare Pages deployment
+## Cloudflare Workers deployment
 
-Connect this GitHub repository to a Cloudflare Pages project and configure:
+Connect this GitHub repository to the existing `queue-for-you` Worker with
+Workers Builds. Configure:
 
 | Setting | Value |
 |---|---|
 | Production branch | `main` |
 | Root directory | `app` |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
 
-Add these build environment variables in Cloudflare Pages: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_WEB_PUSH_PUBLIC_KEY`. The Supabase publishable key is intended for browser use; never expose a service-role key or other backend secret in a `VITE_` variable.
+Add these build environment variables in Workers Builds: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_WEB_PUSH_PUBLIC_KEY`. The Supabase publishable key is intended for browser use; never expose a service-role key or other backend secret in a `VITE_` variable.
 
-The app builds for the domain root. Cloudflare Pages serves the SPA fallback automatically.
+`wrangler.jsonc` configures the Worker entry point, static assets, SPA fallback,
+and Worker-first routing for the queue pages and manifest endpoint. Keep the
+Worker name aligned with the existing `queue-for-you` deployment.
 
-Cloudflare Pages Functions in `functions/` serve `/api/manifest` with a launch URL
-matches the guest queue page, and inject its link into the initial queue-page
-HTML response. The `public/_routes.json` file limits Function invocations to
-queue pages and the manifest route. Deploy with Cloudflare Pages using `app`
-as the root directory and `dist` as the build output directory so Pages can
-discover the `functions` directory.
+The Worker serves `/api/manifest` with a launch URL matching the guest queue
+page and injects that manifest link into the initial queue-page HTML response.
 
-After deploying, configure the custom domain in Cloudflare Pages and set the production domain as the Supabase Auth Site URL. Add the production URL to Supabase's redirect allow list; keep localhost URLs for development.
+After deploying, keep the custom domain attached to the Worker and set the
+production domain as the Supabase Auth Site URL. Add the production URL to
+Supabase's redirect allow list; keep localhost URLs for development.
 
 ## Data access and retention
 
@@ -65,7 +66,7 @@ the site to the Home Screen and open the Home Screen app before enabling push.
 To enable delivery:
 
 1. Add `VITE_WEB_PUSH_PUBLIC_KEY` to the frontend environment (for local use,
-   `app/.env.local`; in Cloudflare Pages, configure it as a build environment variable) with
+   `app/.env.local`; in Workers Builds, configure it as a build environment variable) with
    the VAPID public key, then rebuild/redeploy the frontend.
 2. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (for example,
    `mailto:you@example.com`), and `QUEUE_PUSH_WEBHOOK_SECRET` as Supabase Edge
