@@ -22,6 +22,8 @@ function tokenStorageKey(publicId: string) {
   return `simple-queue:guest-token:${publicId}`
 }
 
+const lastQueuePathKey = 'simple-queue:last-guest-queue-path'
+
 function createGuestToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   let binary = ''
@@ -55,6 +57,10 @@ export default function GuestPage({ publicId }: { publicId: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    window.localStorage.setItem(lastQueuePathKey, window.location.pathname)
+  }, [publicId])
 
   useEffect(() => {
     const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)

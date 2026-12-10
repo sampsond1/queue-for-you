@@ -10,4 +10,5 @@
 | 12-05-26 | Tried again on email, then switched to browser notifications and implemented them | 1.5 |
 | 12-05-26 | Bug fixed browser notifications, then moved on to the website portion. | 3.5 |
 | 12-07-26 | Got a PayPal tip jar up and working after a huge dead end using Stripe | 2.5 |
-Total: 16.5
+| 12-08-26 | Bought a domain through Cloudflare and migrated, set up a custom SMTP hook using Resend so confirmation emails come from me | 1.5 |
+Total: 18.0

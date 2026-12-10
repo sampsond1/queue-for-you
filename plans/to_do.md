@@ -1,7 +1,6 @@
-- Redo all the image and color scheme and text
-- Custom email hook to get past 2 emails a day
+- Redo all the images and color scheme and text
 - Email notifications
-- Browser notifications
-- Monetize with Paypal or something
 - Add a way for the organizer to manually add someone to the queue
-- Contact page
+- Start Cloudflare email forwarding so I can have a cool email
+- Apple notifications don't open the queue from the home page notification
+- Custom queue URLs

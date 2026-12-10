@@ -1,10 +1,12 @@
-import { appPath } from './lib/paths'
+import { appPath, publicQueueIdFromPath } from './lib/paths'
 import PayPalTipButton from './PayPalTipButton'
 import './LandingPage.css'
 
 const useCases = ['Wedding', 'Market booth', 'Face painting', 'Caricatures', 'Workshop', 'Classroom', 'Reunion', 'Balloon animals', 'Interviews']
 export default function LandingPage() {
   const tipSuccess = new URLSearchParams(window.location.search).get('tip') === 'success'
+  const lastQueuePath = window.localStorage.getItem('simple-queue:last-guest-queue-path')
+  const hasLastQueue = Boolean(lastQueuePath && publicQueueIdFromPath(lastQueuePath))
   return <main className="landing-page">
     <header className="landing-header">
       <nav className="landing-nav" aria-label="Main navigation">
@@ -14,6 +16,7 @@ export default function LandingPage() {
     </header>
     <section className="landing-hero" id="home">
       <div className="hero-inner"><span className="landing-kicker">A calmer way to wait</span>
+        {hasLastQueue && <a className="hero-button" href={lastQueuePath!}>Return to your queue</a>}
         <h1>Start a queue in five minutes for your:<br /><span className="rotating-use-cases">{useCases.map((useCase, i) => <span key={useCase} style={{ animationDelay: `${i * 2.3}s` }}>{useCase}.</span>)}</span></h1>
         <p className="hero-copy">Queue For You is a free digital queue management platform designed for individuals like you. No complicated sign-ons, pricing plans meant for buisinesses, or free trials that ask for your credit card--if you need a quick, cheap queue for your non-commercial event, I have a Queue For You!</p>
         <a className="hero-button" href={appPath}>Sign In</a>

@@ -23,11 +23,10 @@ Connect this GitHub repository to a Cloudflare Pages project and configure:
 
 Add these build environment variables in Cloudflare Pages: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_WEB_PUSH_PUBLIC_KEY`. The Supabase publishable key is intended for browser use; never expose a service-role key or other backend secret in a `VITE_` variable.
 
-The default Vite base path is `/`, suitable for a Cloudflare Pages or custom domain. Cloudflare Pages serves the SPA fallback without a root `404.html`, so the build only creates that file when `VITE_BASE_PATH` is set.
+The app builds for the domain root. Cloudflare Pages serves the SPA fallback automatically.
 
 After deploying, configure the custom domain in Cloudflare Pages and set the production domain as the Supabase Auth Site URL. Add the production URL to Supabase's redirect allow list; keep localhost URLs for development.
 
-The existing GitHub Pages workflow remains available as a temporary fallback. It sets `VITE_BASE_PATH=/queue-for-you/` to preserve the current project-site URL while Cloudflare Pages is being connected and checked.
 ## Data access and retention
 
 - Organizers can access only queues they own. Guest browser requests use narrowly scoped database functions; guests cannot read queue tables directly.
@@ -59,7 +58,7 @@ the site to the Home Screen and open the Home Screen app before enabling push.
 To enable delivery:
 
 1. Add `VITE_WEB_PUSH_PUBLIC_KEY` to the frontend environment (for local use,
-   `app/.env.local`; for GitHub Pages, the repository Actions variables) with
+   `app/.env.local`; in Cloudflare Pages, configure it as a build environment variable) with
    the VAPID public key, then rebuild/redeploy the frontend.
 2. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (for example,
    `mailto:you@example.com`), and `QUEUE_PUSH_WEBHOOK_SECRET` as Supabase Edge
