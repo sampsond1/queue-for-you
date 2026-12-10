@@ -426,7 +426,7 @@ export default function GuestPage({ publicId }: { publicId: string }) {
               </label>
               {showIosInstallHelp && <div className="notification-ios-help" role="status">
                 <div className="notification-ios-share-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7h14v-7" /></svg></div>
-                <div><strong>Add Queue for You to your Home Screen</strong><p>Prepare a one-time access link first so your queue spot can transfer from Safari into the Home Screen app.</p><button type="button" className="notification-save" disabled={busy} onClick={() => void prepareHomeScreenHandoff(token)}>Prepare Home Screen app</button><ol>
+                <div><strong>Add Queue for You to your Home Screen</strong><p>Prepare a one-time access link first so your queue spot can transfer from Safari into the Home Screen app.</p><button type="button" className="notification-handoff-button" disabled={busy} onClick={() => void prepareHomeScreenHandoff(token)}>Prepare Home Screen app</button><ol>
                   <li>Tap the Share icon shown above in Safari.</li>
                   <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
                   <li>Open Queue for You from the new Home Screen icon and enable notifications here.</li>
