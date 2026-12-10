@@ -25,6 +25,12 @@ Add these build environment variables in Cloudflare Pages: `VITE_SUPABASE_URL`, 
 
 The app builds for the domain root. Cloudflare Pages serves the SPA fallback automatically.
 
+The Cloudflare Pages Function in `functions/manifest.webmanifest.ts` returns a
+manifest whose launch URL matches the guest queue page that linked it. The
+`public/_routes.json` file limits Function invocations to that manifest route.
+Deploy with Cloudflare Pages using `app` as the root directory and `dist` as
+the build output directory so Pages can discover the `functions` directory.
+
 After deploying, configure the custom domain in Cloudflare Pages and set the production domain as the Supabase Auth Site URL. Add the production URL to Supabase's redirect allow list; keep localhost URLs for development.
 
 ## Data access and retention

@@ -60,6 +60,12 @@ export default function GuestPage({ publicId }: { publicId: string }) {
 
   useEffect(() => {
     window.localStorage.setItem(lastQueuePathKey, window.location.pathname)
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    if (manifestLink) {
+      const manifestUrl = new URL(manifestLink.href)
+      manifestUrl.searchParams.set('start_url', window.location.pathname)
+      manifestLink.href = manifestUrl.href
+    }
   }, [publicId])
 
   useEffect(() => {
