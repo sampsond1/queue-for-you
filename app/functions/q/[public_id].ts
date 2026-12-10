@@ -14,7 +14,7 @@ export async function onRequest({ request, next, params }: PagesContext) {
 
   const url = new URL(request.url)
   const startUrl = url.pathname
-  const manifestUrl = `/manifest.webmanifest?start_url=${encodeURIComponent(startUrl)}`
+  const manifestUrl = `/api/manifest?start_url=${encodeURIComponent(startUrl)}`
   const html = await response.text()
   const rewrittenHtml = html.replace(
     /<link\s+rel="manifest"\s+href="[^"]*"\s*\/>/,

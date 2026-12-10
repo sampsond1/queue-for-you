@@ -25,7 +25,7 @@ Add these build environment variables in Cloudflare Pages: `VITE_SUPABASE_URL`, 
 
 The app builds for the domain root. Cloudflare Pages serves the SPA fallback automatically.
 
-Cloudflare Pages Functions in `functions/` serve a manifest whose launch URL
+Cloudflare Pages Functions in `functions/` serve `/api/manifest` with a launch URL
 matches the guest queue page, and inject its link into the initial queue-page
 HTML response. The `public/_routes.json` file limits Function invocations to
 queue pages and the manifest route. Deploy with Cloudflare Pages using `app`
