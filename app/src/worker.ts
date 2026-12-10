@@ -28,7 +28,7 @@ export default {
 
     if (url.pathname === '/api/manifest') {
       const requestedStartUrl = url.searchParams.get('start_url') ?? '/'
-      const startUrl = /^\/q\/[A-Za-z0-9_-]+\/?$/.test(requestedStartUrl)
+      const startUrl = /^\/q\/[A-Za-z0-9_-]+\/?(?:\?handoff=[a-f0-9]{48})?$/.test(requestedStartUrl)
         ? requestedStartUrl
         : '/'
       return manifest(startUrl)
@@ -40,7 +40,7 @@ export default {
       if (!contentType.includes('text/html')) return response
 
       const html = await response.text()
-      const manifestUrl = `/api/manifest?start_url=${encodeURIComponent(url.pathname)}`
+      const manifestUrl = `/api/manifest?start_url=${encodeURIComponent(`${url.pathname}${url.search}`)}`
       const rewrittenHtml = html.replace(
         /<link\s+rel="manifest"\s+href="[^"]*"\s*\/>/,
         `<link rel="manifest" href="${manifestUrl}" />`,

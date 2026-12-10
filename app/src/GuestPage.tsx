@@ -60,13 +60,23 @@ export default function GuestPage({ publicId }: { publicId: string }) {
 
   useEffect(() => {
     window.localStorage.setItem(lastQueuePathKey, window.location.pathname)
-    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
-    if (manifestLink) {
-      const manifestUrl = new URL(manifestLink.href)
-      manifestUrl.searchParams.set('start_url', window.location.pathname)
-      manifestLink.href = manifestUrl.href
-    }
   }, [publicId])
+
+  async function prepareHomeScreenHandoff(guestToken: string) {
+    if (!supabase) return
+    const { data, error: handoffError } = await supabase.rpc('create_guest_handoff', {
+      p_public_id: publicId,
+      p_guest_token: guestToken,
+    })
+    const result = data as RpcResult<{ code: string }> | null
+    if (handoffError || !result?.ok || !result.code) {
+      setNotice('Could not prepare Home Screen access. Refresh the page and try again.')
+      return
+    }
+    const target = new URL(window.location.href)
+    target.searchParams.set('handoff', result.code)
+    window.location.assign(target.href)
+  }
 
   useEffect(() => {
     const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
@@ -203,7 +213,23 @@ export default function GuestPage({ publicId }: { publicId: string }) {
         setLoading(false)
         return
       }
-      const storedToken = window.localStorage.getItem(tokenStorageKey(publicId)) ?? ''
+      let storedToken = window.localStorage.getItem(tokenStorageKey(publicId)) ?? ''
+      const handoffCode = new URLSearchParams(window.location.search).get('handoff')
+      if (handoffCode && !storedToken) {
+        const newGuestToken = createGuestToken()
+        const { data: handoffData, error: handoffError } = await supabase.rpc('consume_guest_handoff', {
+          p_code: handoffCode,
+          p_new_guest_token: newGuestToken,
+        })
+        const handoffResult = handoffData as RpcResult<Record<string, never>> | null
+        if (!handoffError && handoffResult?.ok) {
+          storedToken = newGuestToken
+          window.localStorage.setItem(tokenStorageKey(publicId), storedToken)
+        } else {
+          setNotice('This Home Screen access link expired. Open the queue in Safari and prepare it again.')
+        }
+        window.history.replaceState(null, '', window.location.pathname)
+      }
       if (active) setToken(storedToken)
       const { data, error: rpcError } = await supabase.rpc('get_public_queue', { p_public_id: publicId })
       if (!active) return
@@ -214,7 +240,9 @@ export default function GuestPage({ publicId }: { publicId: string }) {
         if (result.ok) setQueue(result)
         else setError('We couldn’t find that queue. Check the link and try again.')
       }
-      if (storedToken) await refreshEntry(storedToken)
+      if (storedToken) {
+        await refreshEntry(storedToken)
+      }
       if (active) setLoading(false)
     }
     void load()
@@ -398,7 +426,7 @@ export default function GuestPage({ publicId }: { publicId: string }) {
               </label>
               {showIosInstallHelp && <div className="notification-ios-help" role="status">
                 <div className="notification-ios-share-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7h14v-7" /></svg></div>
-                <div><strong>Add Queue for You to your Home Screen</strong><ol>
+                <div><strong>Add Queue for You to your Home Screen</strong><p>Prepare a one-time access link first so your queue spot can transfer from Safari into the Home Screen app.</p><button type="button" className="notification-save" disabled={busy} onClick={() => void prepareHomeScreenHandoff(token)}>Prepare Home Screen app</button><ol>
                   <li>Tap the Share icon shown above in Safari.</li>
                   <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
                   <li>Open Queue for You from the new Home Screen icon and enable notifications here.</li>

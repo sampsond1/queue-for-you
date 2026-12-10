@@ -30,6 +30,11 @@ Worker name aligned with the existing `queue-for-you` deployment.
 
 The Worker serves `/api/manifest` with a launch URL matching the guest queue
 page and injects that manifest link into the initial queue-page HTML response.
+On iPhone and iPad, guests can prepare a short-lived, single-use handoff before
+adding the app to the Home Screen. The handoff rotates the guest access token
+into the installed app's separate browser storage. Apply the reviewed
+`20261209180000_guest_home_screen_handoff.sql` migration before enabling this
+flow.
 
 After deploying, keep the custom domain attached to the Worker and set the
 production domain as the Supabase Auth Site URL. Add the production URL to
