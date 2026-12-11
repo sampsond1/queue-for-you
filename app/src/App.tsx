@@ -55,8 +55,11 @@ function App() {
   const [queues, setQueues] = useState<Queue[]>([])
   const [entries, setEntries] = useState<QueueEntry[]>([])
   const [newTitle, setNewTitle] = useState('')
+  const [manualGuestName, setManualGuestName] = useState('')
   const [startsAt, setStartsAt] = useState(() => dateTimeInputValue(new Date()))
   const [expiresAt, setExpiresAt] = useState(() => dateTimeInputValue(new Date(Date.now() + 24 * 60 * 60 * 1000)))
+  const [startTimeEdited, setStartTimeEdited] = useState(false)
+  const [endTimeEdited, setEndTimeEdited] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingTitle, setEditingTitle] = useState('')
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null)
@@ -66,6 +69,18 @@ function App() {
   const [realtimeStatus, setRealtimeStatus] = useState<'connecting' | 'live' | 'offline'>('offline')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  // Keep untouched defaults current while the organizer is deciding what to create.
+  useEffect(() => {
+    const refreshDefaults = () => {
+      const now = new Date()
+      if (!startTimeEdited) setStartsAt(dateTimeInputValue(now))
+      if (!endTimeEdited) setExpiresAt(dateTimeInputValue(new Date(now.getTime() + 24 * 60 * 60 * 1000)))
+    }
+    refreshDefaults()
+    const timer = window.setInterval(refreshDefaults, 30_000)
+    return () => window.clearInterval(timer)
+  }, [startTimeEdited, endTimeEdited])
 
   useEffect(() => {
     const updateRoute = () => {
@@ -297,6 +312,27 @@ function App() {
     }
   }
 
+  async function addManualGuest(event: FormEvent<HTMLFormElement>, queueId: string) {
+    event.preventDefault()
+    if (!supabase) return
+    const name = manualGuestName.trim()
+    if (!name) return
+    setBusy(true)
+    setError('')
+    const { data, error: actionError } = await supabase.rpc('organizer_add_guest', {
+      p_queue_id: queueId,
+      p_display_name: name,
+    })
+    if (actionError) setError(actionError.message)
+    else if (!data?.ok) setError(data?.code === 'queue_not_open' ? 'Guests can only be added while the queue is open.' : 'Could not add that guest.')
+    else {
+      setManualGuestName('')
+      setNotice(`${name} was added to the queue.`)
+      await loadQueues()
+    }
+    setBusy(false)
+  }
+
   async function removeEntry(queueId: string, entryId: string) {
     if (!supabase) return
     setError('')
@@ -419,8 +455,8 @@ function App() {
           <div className="create-fields">
             <label className="visually-hidden" htmlFor="queue-title">Queue name</label>
             <input className="create-title-input" id="queue-title" maxLength={100} required placeholder="e.g. Wedding reception line" value={newTitle} onChange={(event) => setNewTitle(event.target.value)} />
-            <label className="schedule-field">Starts<input id="queue-start" type="datetime-local" required min={dateTimeInputValue(new Date())} value={startsAt} onChange={(event) => setStartsAt(event.target.value)} /></label>
-            <label className="schedule-field">Ends<input id="queue-end" type="datetime-local" required min={startsAt} max={dateTimeInputValue(new Date(new Date(startsAt).getTime() + 24 * 60 * 60 * 1000))} value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} /></label>
+            <label className="schedule-field">Starts<input id="queue-start" type="datetime-local" required min={dateTimeInputValue(new Date())} value={startsAt} onChange={(event) => { setStartTimeEdited(true); setStartsAt(event.target.value) }} /></label>
+            <label className="schedule-field">Ends<input id="queue-end" type="datetime-local" required min={startsAt} max={dateTimeInputValue(new Date(new Date(startsAt).getTime() + 24 * 60 * 60 * 1000))} value={expiresAt} onChange={(event) => { setEndTimeEdited(true); setExpiresAt(event.target.value) }} /></label>
             <button type="submit" className="primary-button" disabled={busy || !newTitle.trim() || !canCreateQueue}>{busy ? 'Creating…' : 'Create queue'}</button>
           </div>
           {!canCreateQueue && <p className="queue-limit-note">You have three concurrent queues. Close one before creating another.</p>}
@@ -455,6 +491,7 @@ function App() {
               <div className="share-row"><a className="text-button" href={queuePath(selectedQueue.public_id)}>Open guest page</a><button type="button" className="text-button" onClick={() => void copyGuestLink(selectedQueue.public_id)}>Copy guest link</button><button type="button" className="text-button" onClick={() => setQrQueueId(qrQueueId === selectedQueue.id ? null : selectedQueue.id)}>{qrQueueId === selectedQueue.id ? 'Hide QR' : 'Show QR'}</button></div>
               {qrQueueId === selectedQueue.id && <div className="qr-panel" id={`qr-${selectedQueue.id}`}><QRCodeSVG value={`${window.location.origin}${queuePath(selectedQueue.public_id)}`} size={144} level="M" title={`Guest link for ${selectedQueue.title}`} /><span>Scan to join this queue</span><button type="button" className="text-button" onClick={() => downloadQr(selectedQueue)}>Download PNG</button></div>}
               <div className="detail-line"><div className="line-panel-heading"><h3>Waiting guests</h3><button type="button" className="primary-button" disabled={selectedQueueEntries.length === 0 || displayStatus(selectedQueue) !== 'open'} onClick={() => void advanceQueue(selectedQueue.id)}>Advance next</button></div>
+                {displayStatus(selectedQueue) === 'open' && <form className="manual-guest-form" onSubmit={(event) => void addManualGuest(event, selectedQueue.id)}><label className="visually-hidden" htmlFor="manual-guest-name">Guest name</label><input id="manual-guest-name" maxLength={80} required placeholder="Add someone without a phone" value={manualGuestName} onChange={(event) => setManualGuestName(event.target.value)} /><button type="submit" className="small-button" disabled={busy || !manualGuestName.trim()}>Add guest</button></form>}
                 {selectedQueueEntries.length === 0 ? <p className="line-empty">No guests are waiting in this queue.</p> : <ol className="guest-list">{selectedQueueEntries.map((entry, index) => <li key={entry.id}>
                   <span className="guest-position">{index + 1}</span><span className="guest-name">{entry.display_name}</span>
                   {displayStatus(selectedQueue) === 'open' && <span className="guest-controls"><button type="button" aria-label={`Move ${entry.display_name} up`} title="Move up" disabled={index === 0} onClick={() => void moveEntry(selectedQueue.id, entry.id, index)}>&uarr;</button><button type="button" aria-label={`Move ${entry.display_name} down`} title="Move down" disabled={index === selectedQueueEntries.length - 1} onClick={() => void moveEntry(selectedQueue.id, entry.id, index + 2)}>&darr;</button><button type="button" aria-label={`Remove ${entry.display_name}`} title="Remove guest" onClick={() => void removeEntry(selectedQueue.id, entry.id)}>&times;</button></span>}
